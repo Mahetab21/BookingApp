@@ -1,0 +1,3419 @@
+{
+  "info": {
+    "name": "BookingApp | Phases 1 to 6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Register a guest",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mahi\",\n  \"email\": \"{{guestEmail}}\",\n  \"password\": \"{{guestPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('guestEmail', `guest-${pm.variables.replaceIn('{{$guid}}')}@example.com`);",
+              "pm.collectionVariables.set('guestPassword', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+              "pm.expect(pm.response.json().user.isGroupAdmin).to.equal(false);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{guestEmail}}\",\n  \"password\": \"{{guestPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+              "const token = pm.response.json().accessToken;",
+              "pm.expect(token).to.be.a('string');",
+              "pm.collectionVariables.set('accessToken', token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read my profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+              "pm.expect(pm.response.json().user.email).to.equal(pm.collectionVariables.get('guestEmail'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change my name",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mahitab\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+              "pm.expect(pm.response.json().user.name).to.equal('Mahitab');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Refresh my access token",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/auth/refresh"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+              "const token = pm.response.json().accessToken;",
+              "pm.expect(token).to.be.a('string');",
+              "pm.collectionVariables.set('accessToken', token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log out",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check access after logout",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 401\", () => pm.response.to.have.status(401));",
+              "pm.collectionVariables.unset('accessToken');",
+              "pm.collectionVariables.unset('guestPassword');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotel setup, rooms, pricing and bookings",
+      "description": "Set groupAdminEmail and groupAdminPassword in your local API client environment to match GROUP_ADMIN_EMAIL and GROUP_ADMIN_PASSWORD in config/.env. Run the requests in order. Each run creates a new test employee and hotel.",
+      "item": [
+        {
+          "name": "01 - Log in as group admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{groupAdminEmail}}\",\n  \"password\": \"{{groupAdminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('groupAdminToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Register a test employee",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hotel employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('hotelRunId',id);",
+                  "pm.collectionVariables.set('employeeEmail','employee-'+id+'@example.com');",
+                  "pm.collectionVariables.set('employeePassword',pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('employeeId',pm.response.json().user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Log in as the employee",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('hotelManagerToken',pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Create a draft hotel",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/properties",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"alex-{{hotelRunId}}\",\n  \"name\": \"Alexandria Hotel\",\n  \"city\": \"Alexandria\",\n  \"address\": \"10 Beach Road\",\n  \"timezone\": \"Africa/Cairo\",\n  \"checkInTime\": \"14:00\",\n  \"checkOutTime\": \"11:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{groupAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('hotelId',pm.response.json().property.id);",
+                  "pm.expect(pm.response.json().property.published).to.equal(false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Draft hotel is private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/properties/{{hotelId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Guest cannot publish",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/staff/properties/{{hotelId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"published\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Assign the manager",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/properties/{{hotelId}}/staff/{{employeeId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"manager\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{groupAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - List my hotels",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/staff/properties",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().properties.map(p => p.id)).to.include(pm.collectionVariables.get('hotelId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - List hotel staff",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/staff/properties/{{hotelId}}/staff",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().staff.map(s => s.userId)).to.include(pm.collectionVariables.get('employeeId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1C - Room types and rooms",
+          "item": [
+            {
+              "name": "Add Double",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Double\",\n  \"capacity\": 2,\n  \"basePriceMinor\": 90000,\n  \"amenities\": [\n    \"Wi-Fi\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roomTypeId', pm.response.json().roomType.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List room types",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().roomTypes.map(t => t.id)).to.include(pm.collectionVariables.get('roomTypeId'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Edit Double",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types/{{roomTypeId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Double room for two guests\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add room 204",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/rooms",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": \"204\",\n  \"roomTypeId\": \"{{roomTypeId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('roomId', pm.response.json().room.id);",
+                      "pm.expect(pm.response.json().room.number).to.equal('204');"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject duplicate room 204",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/rooms",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"number\": \"204\",\n  \"roomTypeId\": \"{{roomTypeId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List rooms",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/rooms",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().rooms.map(r => r.id)).to.include(pm.collectionVariables.get('roomId'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Edit room 204",
+              "request": {
+                "method": "PATCH",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/rooms/{{roomId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"housekeepingStatus\": \"clean\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "10 - Publish the hotel",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/staff/properties/{{hotelId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"published\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Find published hotels in Alexandria",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/properties?city=Alexandria",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().properties.map(p => p.id)).to.include(pm.collectionVariables.get('hotelId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Read public hotel details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/properties/{{hotelId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().property.roomTypes).to.be.an('array');",
+                  "pm.expect(pm.response.json().property.roomTypes.map(t => t.id)).to.include(pm.collectionVariables.get('roomTypeId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phase 2 - Availability, nightly rates and quotes",
+          "description": "Run after publishing the hotel and before removing the manager assignment. Date ranges include the first night and exclude checkout. A quote expires in 10 minutes.",
+          "item": [
+            {
+              "name": "Find a Double for two nights",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/availability?propertyId={{hotelId}}&city=Alexandria&checkIn={{checkIn}}&checkOut={{checkOut}}&guestCount=2"
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);",
+                      "pm.collectionVariables.set('checkIn', day(10));",
+                      "pm.collectionVariables.set('secondNight', day(11));",
+                      "pm.collectionVariables.set('checkOut', day(12));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const type = pm.response.json().roomTypes.find(t => t.roomTypeId === pm.collectionVariables.get('roomTypeId'));",
+                      "pm.expect(type.availableRooms).to.equal(1);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Set the second night to EGP 1,100",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types/{{roomTypeId}}/rates/{{secondNight}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"priceMinor\": 110000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().rate.priceMinor).to.equal(110000);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read the prices for both nights",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types/{{roomTypeId}}/rates?from={{checkIn}}&to={{checkOut}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().rates.map(n => n.priceMinor)).to.eql([90000, 110000]);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote the stay at EGP 2,000",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/quotes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\",\n  \"guestCount\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const quote = pm.response.json();",
+                      "pm.expect(quote.totalMinor).to.equal(200000);",
+                      "pm.expect(quote.nights.map(n => n.priceMinor)).to.eql([90000, 110000]);",
+                      "pm.expect(quote.quoteToken).to.be.a('string');",
+                      "pm.collectionVariables.set('quoteToken', quote.quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Check that the quote left the room available",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/availability?propertyId={{hotelId}}&city=Alexandria&checkIn={{checkIn}}&checkOut={{checkOut}}&guestCount=2"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const type = pm.response.json().roomTypes.find(t => t.roomTypeId === pm.collectionVariables.get('roomTypeId'));",
+                      "pm.expect(type.availableRooms).to.equal(1);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Remove the special rate",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/room-types/{{roomTypeId}}/rates/{{secondNight}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote again at the base price",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/quotes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\",\n  \"guestCount\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().totalMinor).to.equal(180000);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Phase 3 - Bookings",
+          "item": [
+            {
+              "name": "Register a booking guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/register",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Booking guest\",\n  \"email\": \"{{bookingGuestEmail}}\",\n  \"password\": \"{{bookingGuestPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const id = pm.variables.replaceIn('{{$guid}}');",
+                      "pm.collectionVariables.set('bookingGuestEmail', 'guest-'+id+'@example.com');",
+                      "pm.collectionVariables.set('bookingGuestPassword', id);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Log in as the guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/login",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{bookingGuestEmail}}\",\n  \"password\": \"{{bookingGuestPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('bookingGuestToken', pm.response.json().accessToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote and send two bookings for the last room together",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 2,\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('quoteToken', pm.response.json().quoteToken);",
+                      "const quoteToken = pm.response.json().quoteToken;",
+                      "const keys = [pm.variables.replaceIn('{{$guid}}'),pm.variables.replaceIn('{{$guid}}')];",
+                      "const body = {quoteToken, guestName:'Booking guest', guestEmail:pm.collectionVariables.get('bookingGuestEmail'), adultConfirmed:true};",
+                      "const book = key => new Promise((resolve,reject) => pm.sendRequest({",
+                      "  method:'POST', url:pm.variables.replaceIn('{{baseUrl}}/bookings'),",
+                      "  header:{'Content-Type':'application/json', Authorization:'Bearer '+pm.collectionVariables.get('bookingGuestToken'), 'Idempotency-Key':key},",
+                      "  body:{mode:'raw',raw:JSON.stringify(body)}",
+                      "}, (err, response) => err ? reject(err) : resolve(response)));",
+                      "const replies = await Promise.all(keys.map(book));",
+                      "pm.test('Only one request gets the last room', () => pm.expect(replies.map(r=>r.code).sort()).to.eql([201,409]));",
+                      "const winner = replies.findIndex(r=>r.code===201);",
+                      "pm.test('The other request gets SOLD_OUT', () => pm.expect(replies[1-winner].json().code).to.equal('SOLD_OUT'));",
+                      "pm.collectionVariables.set('bookingId', replies[winner].json().booking.id);",
+                      "pm.collectionVariables.set('bookingReference', replies[winner].json().booking.reference);",
+                      "pm.collectionVariables.set('bookingKey', keys[winner]);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Replay the successful booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/bookings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bookingKey}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{quoteToken}}\",\n  \"guestName\": \"Booking guest\",\n  \"guestEmail\": \"{{bookingGuestEmail}}\",\n  \"adultConfirmed\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.expect(pm.response.json().booking.reference).to.equal(pm.collectionVariables.get('bookingReference'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "View the room calendar",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/calendar?from={{checkIn}}&to={{checkOut}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const room = pm.response.json().rooms.find(r=>r.roomId===pm.collectionVariables.get('roomId'));",
+                      "pm.expect(room.allocations.map(a=>a.reference)).to.eql([pm.collectionVariables.get('bookingReference')]);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List my bookings",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().bookings[0].id).to.equal(pm.collectionVariables.get('bookingId'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read my booking and nightly prices",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings/{{bookingId}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.nights).to.have.length(2);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote new dates for my booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 2,\n  \"checkIn\": \"{{secondNight}}\",\n  \"checkOut\": \"{{newCheckOut}}\",\n  \"bookingId\": \"{{bookingId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('newCheckOut', new Date(Date.parse(pm.collectionVariables.get('checkOut'))+86400000).toISOString().slice(0,10));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('quoteToken', pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change my dates",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/me/bookings/{{bookingId}}/reschedule",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{quoteToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.checkIn).to.equal(pm.collectionVariables.get('secondNight'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cancel my booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/me/bookings/{{bookingId}}/cancel",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Travel dates changed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.status).to.equal('cancelled');"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote the released room",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 2,\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('quoteToken', pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Take a phone booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{quoteToken}}\",\n  \"guestName\": \"Booking guest\",\n  \"guestEmail\": \"{{bookingGuestEmail}}\",\n  \"adultConfirmed\": true,\n  \"channel\": \"phone\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('deskBookingId', pm.response.json().booking.id);",
+                      "pm.collectionVariables.set('deskReference', pm.response.json().booking.reference);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Search the hotel by reference, dates and status",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings?reference={{deskReference}}&status=confirmed&from={{checkIn}}&to={{checkOut}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().bookings.map(b=>b.id)).to.eql([pm.collectionVariables.get('deskBookingId')]);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read the phone booking",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{deskBookingId}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.channel).to.equal('phone');"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote new dates for the phone guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 2,\n  \"checkIn\": \"{{secondNight}}\",\n  \"checkOut\": \"{{newCheckOut}}\",\n  \"bookingId\": \"{{deskBookingId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('quoteToken', pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Move the phone booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{deskBookingId}}/reschedule",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{quoteToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.checkOut).to.equal(pm.collectionVariables.get('newCheckOut'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cancel the phone booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{deskBookingId}}/cancel",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Guest called to cancel\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().booking.status).to.equal('cancelled');",
+                      "['bookingGuestPassword','bookingGuestToken','quoteToken'].forEach(k=>pm.collectionVariables.unset(k));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Phase 4 - Front desk, housekeeping and maintenance",
+          "item": [
+            {
+              "name": "Read the hotel date and front-desk lists",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/today",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const {date, arrivals, departures, inHouse} = pm.response.json();",
+                      "pm.test('Returns three lists', () => [arrivals,departures,inHouse].forEach(list => pm.expect(list).to.be.an('array')));",
+                      "pm.collectionVariables.set('turnoverDay', date);",
+                      "const day = offset => new Date(Date.parse(date+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);",
+                      "pm.collectionVariables.set('turnoverEnd', day(1));",
+                      "pm.collectionVariables.set('repairStart', day(2));",
+                      "pm.collectionVariables.set('repairEnd', day(3));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote a room for First guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 1,\n  \"checkIn\": \"{{turnoverDay}}\",\n  \"checkOut\": \"{{turnoverEnd}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('turnoverQuote',pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Book the room for First guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{turnoverQuote}}\",\n  \"guestName\": \"First guest\",\n  \"guestEmail\": \"turnover@example.com\",\n  \"adultConfirmed\": true,\n  \"channel\": \"walk_in\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('turnoverBooking',pm.response.json().booking.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject a no-show on arrival day",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/no-show",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));",
+                      "pm.test('Arrival day is still open', () => pm.expect(pm.response.json().code).to.eql('ARRIVAL_NOT_MISSED'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Check in the first guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-in",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Guest is in house', () => pm.expect(pm.response.json().booking.status).to.eql('checked_in'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject checkout with an outstanding balance",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-out",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));",
+                      "pm.expect(pm.response.json().code).to.eql('BALANCE_DUE');"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Collect the balance before checkout",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/cash-payment",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Check out and open a cleaning task",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-out",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('turnoverTask',pm.response.json().task.id);",
+                      "pm.test('Cleaning is pending', () => pm.expect(pm.response.json().task.status).to.eql('pending'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Retry checkout and keep the same task",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-out",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Same task returned', () => pm.expect(pm.response.json().task.id).to.eql(pm.collectionVariables.get('turnoverTask')));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Quote a room for Next guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 1,\n  \"checkIn\": \"{{turnoverDay}}\",\n  \"checkOut\": \"{{turnoverEnd}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('turnoverQuote',pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Book the room for Next guest",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{turnoverQuote}}\",\n  \"guestName\": \"Next guest\",\n  \"guestEmail\": \"turnover@example.com\",\n  \"adultConfirmed\": true,\n  \"channel\": \"walk_in\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('turnoverBooking',pm.response.json().booking.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject check-in while the room is dirty",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-in",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));",
+                      "pm.test('Room needs cleaning', () => pm.expect(pm.response.json().code).to.eql('ROOM_NOT_CLEAN'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Find the open cleaning task",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/housekeeping",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Only one matching task', () => pm.expect(pm.response.json().tasks.filter(t => t.id === pm.collectionVariables.get('turnoverTask') && t.status === 'pending')).to.have.lengthOf(1));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Complete the cleaning task",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/housekeeping/{{turnoverTask}}/complete",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Cleaning finished', () => pm.expect(pm.response.json().task.status).to.eql('completed'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Check the next guest into the clean room",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{turnoverBooking}}/check-in",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Check-in succeeded', () => pm.expect(pm.response.json().booking.status).to.eql('checked_in'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "See the next guest in house",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/today",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Guest appears in house', () => pm.expect(pm.response.json().inHouse.map(b => b.id)).to.include(pm.collectionVariables.get('turnoverBooking')));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Block the room for repairs",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/maintenance",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"startDate\": \"{{repairStart}}\",\n  \"endDate\": \"{{repairEnd}}\",\n  \"reason\": \"Repair the shower\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('turnoverBlock',pm.response.json().block.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject an overlapping repair",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/maintenance",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"startDate\": \"{{repairStart}}\",\n  \"endDate\": \"{{repairEnd}}\",\n  \"reason\": \"Repair the shower\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));",
+                      "pm.test('Dates are taken', () => pm.expect(pm.response.json().code).to.eql('ROOM_UNAVAILABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List repair blocks",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/maintenance",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Repair is active', () => pm.expect(pm.response.json().blocks.map(b => b.id)).to.include(pm.collectionVariables.get('turnoverBlock')));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Release the repair dates",
+              "request": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/maintenance/{{turnoverBlock}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify the released dates can be quoted",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 1,\n  \"checkIn\": \"{{repairStart}}\",\n  \"checkOut\": \"{{repairEnd}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.test('Quote is available', () => pm.expect(pm.response.json().quoteToken).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Phase 5 - Payments, receipts and refunds",
+          "item": [
+            {
+              "name": "Quote a future stay",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/quotes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 1,\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('paymentQuote',pm.response.json().quoteToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create a guest booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/bookings",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteToken\": \"{{paymentQuote}}\",\n  \"guestName\": \"Payment guest\",\n  \"guestEmail\": \"guest@example.com\",\n  \"adultConfirmed\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('paymentBooking',pm.response.json().booking.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Receipt is unavailable before payment",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings/{{paymentBooking}}/receipt",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 409\", () => pm.response.to.have.status(409));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Collect the full amount in cash",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{paymentBooking}}/cash-payment",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('cashPayment',pm.response.json().paymentId);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Retry cash collection",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{paymentBooking}}/cash-payment",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().paymentId).to.eql(pm.collectionVariables.get('cashPayment'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read the guest receipt",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings/{{paymentBooking}}/receipt",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().receipt.balanceMinor).to.eql(0);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read the front-desk receipt",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/bookings/{{paymentBooking}}/receipt",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cancel the paid booking",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/me/bookings/{{paymentBooking}}/cancel",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Change of plans\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read the pending cash refund",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings/{{paymentBooking}}/payments",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "const p=pm.response.json().payments[0];",
+                      "pm.expect(p.refunds[0].amountMinor).to.eql(p.amountMinor);",
+                      "pm.expect(p.refunds[0].status).to.eql('pending');",
+                      "pm.collectionVariables.set('cashRefund',p.refunds[0].id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm the cash was returned",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/refunds/{{cashRefund}}/confirm-cash",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify the completed refund",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/me/bookings/{{paymentBooking}}/payments",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                      "pm.expect(pm.response.json().payments[0].refunds[0].status).to.eql('completed');"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Stripe test card - manual",
+              "description": "Run these requests individually with a configured test key and webhook. Open the returned URL and pay with a Stripe test card. Redeliver the checkout.session.completed event from Stripe, then read the receipt. Set runStripeTest to true to enable this folder.",
+              "item": [
+                {
+                  "name": "Quote a future stay",
+                  "request": {
+                    "method": "POST",
+                    "url": "{{baseUrl}}/quotes",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"propertyId\": \"{{hotelId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"guestCount\": 1,\n  \"checkIn\": \"{{checkIn}}\",\n  \"checkOut\": \"{{checkOut}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                          "pm.collectionVariables.set('paymentQuote',pm.response.json().quoteToken);"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Create a guest booking",
+                  "request": {
+                    "method": "POST",
+                    "url": "{{baseUrl}}/bookings",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{$guid}}"
+                      }
+                    ],
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{bookingGuestToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"quoteToken\": \"{{paymentQuote}}\",\n  \"guestName\": \"Payment guest\",\n  \"guestEmail\": \"guest@example.com\",\n  \"adultConfirmed\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                          "pm.collectionVariables.set('cardBooking',pm.response.json().booking.id);"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Get the hosted test checkout URL",
+                  "request": {
+                    "method": "POST",
+                    "url": "{{baseUrl}}/me/bookings/{{cardBooking}}/checkout-session",
+                    "header": [],
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{bookingGuestToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Read the receipt after paying and redelivering the webhook",
+                  "request": {
+                    "method": "GET",
+                    "url": "{{baseUrl}}/me/bookings/{{cardBooking}}/receipt",
+                    "header": [],
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{bookingGuestToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                          "const receipt=pm.response.json().receipt;",
+                          "pm.expect(receipt.payments.length).to.eql(1);",
+                          "pm.expect(receipt.payments[0].method).to.eql('card');",
+                          "pm.expect(receipt.creditedMinor).to.eql(receipt.totalMinor);"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.variables.get('runStripeTest') !== 'true') pm.execution.skipRequest();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Phase 6 - Hotel reports and audit",
+          "description": "Run after hotel and manager setup. Reports use hotel-local dates, including from and excluding to. Set reportFrom and reportTo in your environment to choose an interval. By default the requests cover the last seven complete days and today. Only elapsed stay nights earn room revenue. Cash and card payments enter collections on their paid date, refunds on their completion date. Available nights use current room sale settings and retain recorded stays when a room is later retired. An empty inventory returns 0%. Receptionists and managers can read occupancy. Revenue and audit require the hotel manager.",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const local = pm.collectionVariables.get('turnoverDay') || new Date().toISOString().slice(0,10);",
+                  "const day = n => new Date(Date.parse(local+'T00:00:00Z') + n*86400000).toISOString().slice(0,10);",
+                  "pm.collectionVariables.set('reportFrom', day(-7));",
+                  "pm.collectionVariables.set('reportTo', day(1));"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Database readiness",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/health/ready",
+                "header": []
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Ready', () => pm.expect(pm.response.json().ready).to.equal(true));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Room occupancy",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/reports/occupancy?from={{reportFrom}}&to={{reportTo}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Room nights and percentage agree', () => {",
+                      "  pm.expect(r.occupiedRoomNights).to.be.within(0, r.availableRoomNights);",
+                      "  const expected = r.availableRoomNights ? +(100*r.occupiedRoomNights/r.availableRoomNights).toFixed(2) : 0;",
+                      "  pm.expect(r.occupancyPercentage).to.equal(expected);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Room revenue and net collections",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/reports/revenue?from={{reportFrom}}&to={{reportTo}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('EGP amounts in piastres', () => {",
+                      "  pm.expect(r.currency).to.equal('EGP');",
+                      "  pm.expect(r.roomRevenueMinor).to.be.at.least(0);",
+                      "  pm.expect(r.netCollectedMinor).to.equal(r.collectedMinor-r.refundedMinor);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Hotel audit events",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/audit-events?from={{reportFrom}}&to={{reportTo}}&limit=20&offset=0",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const events = pm.response.json().events;",
+                      "pm.test('Events belong to this hotel', () => {",
+                      "  pm.expect(events).to.be.an('array').with.length.at.most(20);",
+                      "  events.forEach(e => pm.expect(e.propertyId).to.equal(pm.collectionVariables.get('hotelId')));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject a zero-night report",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/reports/occupancy?from={{reportFrom}}&to={{reportFrom}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{hotelManagerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Guest cannot read hotel revenue",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/staff/properties/{{hotelId}}/reports/revenue?from={{reportFrom}}&to={{reportTo}}",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bookingGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "13 - Remove the assignment",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/properties/{{hotelId}}/staff/{{employeeId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{groupAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Previous manager loses access",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/staff/properties/{{hotelId}}/staff",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - Guest cannot add a room",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/staff/properties/{{hotelId}}/rooms",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hotelManagerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"205\",\n  \"roomTypeId\": \"{{roomTypeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 403\", () => pm.response.to.have.status(403));",
+                  "['hotelManagerToken','groupAdminToken','employeePassword'].forEach(k => pm.collectionVariables.unset(k));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
